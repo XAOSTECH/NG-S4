@@ -6,7 +6,9 @@
 # A commercial or separate licence is available on request from the owner.
 set -eu
 
-error_exit() { echo "Error: $1" >&2; exit 1; }
+error_exit() {
+    echo "Error: $1" >&2; exit 1
+}
 
 [[ "$(id -u)" -eq 0 ]] || error_exit "This script must be run as root. Please use sudo."
 
@@ -22,7 +24,8 @@ MASTER_ENV="$REAL_ENV_DIR/master.env"
     || error_exit "STUNNEL_SSL_SUBJECT is not set in master.env (e.g. /C=GB/ST=England/L=London/O=NG-S4/CN=ng-s4.local)."
 
 CERT_FINAL="/etc/stunnel/stunnel.pem"
-KEY_TMP="$(mktemp)"; CRT_TMP="$(mktemp)"
+KEY_TMP="$(mktemp)"
+CRT_TMP="$(mktemp)"
 trap 'rm -f "$KEY_TMP" "$CRT_TMP"' EXIT
 
 mkdir -p /etc/stunnel
@@ -36,7 +39,7 @@ openssl genpkey -algorithm RSA -out "$KEY_TMP" -pkeyopt rsa_keygen_bits:2048 >/d
     || error_exit "Error generating private key."
 openssl req -new -x509 -key "$KEY_TMP" -out "$CRT_TMP" -days 825 -subj "$STUNNEL_SSL_SUBJECT" >/dev/null 2>&1 \
     || error_exit "Error generating certificate."
-cat "$KEY_TMP" "$CRT_TMP" > "$CERT_FINAL" || error_exit "Error writing $CERT_FINAL."
+cat "$KEY_TMP" "$CRT_TMP" >"$CERT_FINAL" || error_exit "Error writing $CERT_FINAL."
 chmod 600 "$CERT_FINAL"
 
 mkdir -p /var/run/stunnel

@@ -8,10 +8,21 @@
 # Read only. Run on each host (NVIDIA box and Raspberry Pi) to confirm the encoders, filters and configuration needed for HDR/SDR restreaming.
 set -u
 
-ok=0; warnc=0; badc=0
-pass() { printf '  [ ok ] %s\n' "$*"; ok=$((ok + 1)); }
-note() { printf '  [warn] %s\n' "$*"; warnc=$((warnc + 1)); }
-fail() { printf '  [fail] %s\n' "$*"; badc=$((badc + 1)); }
+ok=0
+warnc=0
+badc=0
+pass() {
+    printf '  [ ok ] %s\n' "$*"
+    ok=$((ok + 1))
+}
+note() {
+    printf '  [warn] %s\n' "$*"
+    warnc=$((warnc + 1))
+}
+fail() {
+    printf '  [fail] %s\n' "$*"
+    badc=$((badc + 1))
+}
 
 echo "NG-S4 doctor"
 echo "Host: $(uname -srm)"
@@ -26,7 +37,9 @@ fi
 if [[ -z "${NG_S4_MASTER_ENV:-}" ]]; then
     _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     for _cand in "$_self_dir/../real.env/master.env" "$_self_dir/../example.env/master.env"; do
-        [[ -r "$_cand" ]] && { NG_S4_MASTER_ENV="$_cand"; break; }
+        [[ -r "$_cand" ]] && {
+            NG_S4_MASTER_ENV="$_cand"; break
+        }
     done
 fi
 if [[ -n "${NG_S4_MASTER_ENV:-}" && -r "${NG_S4_MASTER_ENV:-}" ]]; then
@@ -62,8 +75,11 @@ elif enc_has h264_v4l2m2m && { [[ -e /dev/video11 ]] || grep -qi raspberry /proc
     backend="v4l2m2m"
 fi
 case "${ENCODER_BACKEND:-auto}" in
-    nvenc|v4l2m2m|software) backend="$ENCODER_BACKEND"; note "backend forced to '$backend' via ENCODER_BACKEND";;
-    *) pass "auto-selected backend: $backend";;
+    nvenc | v4l2m2m | software)
+        backend="$ENCODER_BACKEND"
+        note "backend forced to '$backend' via ENCODER_BACKEND"
+        ;;
+    *) pass "auto-selected backend: $backend" ;;
 esac
 
 echo
@@ -107,7 +123,7 @@ echo "Server components:"
 if command -v nginx >/dev/null 2>&1; then
     pass "nginx present ($(nginx -v 2>&1 | awk -F/ '{print $2}'))"
     if nginx -V 2>&1 | grep -qi rtmp || dpkg -s libnginx-mod-rtmp >/dev/null 2>&1 \
-       || compgen -G '/etc/nginx/modules-enabled/*rtmp*' >/dev/null 2>&1; then
+        || compgen -G '/etc/nginx/modules-enabled/*rtmp*' >/dev/null 2>&1; then
         pass "nginx RTMP module installed"
     else
         note "nginx RTMP module not detected (sudo apt install libnginx-mod-rtmp)"
@@ -125,11 +141,15 @@ echo
 echo "Targets:"
 if [[ -n "${TARGETS:-}" ]]; then
     for id in $TARGETS; do
-        en="${id}_ENABLE"; ky="${id}_KEY"; lb="${id}_LABEL"
-        [[ "${!en:-0}" == "1" ]] || { printf '  [ -- ] %s disabled\n' "${!lb:-$id}"; continue; }
+        en="${id}_ENABLE"
+        ky="${id}_KEY"
+        lb="${id}_LABEL"
+        [[ "${!en:-0}" == "1" ]] || {
+            printf '  [ -- ] %s disabled\n' "${!lb:-$id}"; continue
+        }
         case "${!ky:-}" in
-            ""|your_*_stream_key_here) fail "${!lb:-$id} enabled but stream key is not set";;
-            *) pass "${!lb:-$id} enabled and configured";;
+            "" | your_*_stream_key_here) fail "${!lb:-$id} enabled but stream key is not set" ;;
+            *) pass "${!lb:-$id} enabled and configured" ;;
         esac
     done
 else

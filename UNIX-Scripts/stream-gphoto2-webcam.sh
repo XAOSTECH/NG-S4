@@ -18,8 +18,12 @@ VIDEO_GOP="${VIDEO_GOP:-60}"
 AUDIO_BITRATE="${AUDIO_BITRATE:-160k}"
 AUDIO_SAMPLERATE="${AUDIO_SAMPLERATE:-48000}"
 
-command -v gphoto2 >/dev/null 2>&1 || { echo "gphoto2 not found. Aborting." >&2; exit 1; }
-command -v ffmpeg  >/dev/null 2>&1 || { echo "ffmpeg not found. Aborting." >&2; exit 1; }
+command -v gphoto2 >/dev/null 2>&1 || {
+    echo "gphoto2 not found. Aborting." >&2; exit 1
+}
+command -v ffmpeg >/dev/null 2>&1 || {
+    echo "ffmpeg not found. Aborting." >&2; exit 1
+}
 
 # Pick the best available H.264 encoder for the host.
 enc_has() { ffmpeg -hide_banner -encoders 2>/dev/null | grep -q "[[:space:]]$1[[:space:]]"; }
@@ -39,14 +43,14 @@ echo "Press Ctrl+C to stop."
 trap 'echo; echo "Stopping..."; kill 0 2>/dev/null; exit 0' INT TERM
 
 gphoto2 --capture-movie --stdout \
-  | ffmpeg -hide_banner -loglevel warning -re \
-      -f mjpeg -i - \
-      -f lavfi -i "anullsrc=channel_layout=stereo:sample_rate=${AUDIO_SAMPLERATE}" \
-      -map 0:v:0 -map 1:a:0 \
-      "${VENC[@]}" \
-      -b:v "$VIDEO_BITRATE" -maxrate "$VIDEO_MAXRATE" -bufsize "$VIDEO_BUFSIZE" \
-      -r "$VIDEO_FRAMERATE" -g "$VIDEO_GOP" \
-      -c:a aac -b:a "$AUDIO_BITRATE" -ar "$AUDIO_SAMPLERATE" -ac 2 \
-      -shortest -f flv "$RTMP_URL"
+    | ffmpeg -hide_banner -loglevel warning -re \
+        -f mjpeg -i - \
+        -f lavfi -i "anullsrc=channel_layout=stereo:sample_rate=${AUDIO_SAMPLERATE}" \
+        -map 0:v:0 -map 1:a:0 \
+        "${VENC[@]}" \
+        -b:v "$VIDEO_BITRATE" -maxrate "$VIDEO_MAXRATE" -bufsize "$VIDEO_BUFSIZE" \
+        -r "$VIDEO_FRAMERATE" -g "$VIDEO_GOP" \
+        -c:a aac -b:a "$AUDIO_BITRATE" -ar "$AUDIO_SAMPLERATE" -ac 2 \
+        -shortest -f flv "$RTMP_URL"
 
 echo "Stream ended."

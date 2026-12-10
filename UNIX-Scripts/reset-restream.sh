@@ -6,7 +6,9 @@
 # A commercial or separate licence is available on request from the owner.
 set -u
 
-error_exit() { echo "Error: $1" >&2; exit 1; }
+error_exit() {
+    echo "Error: $1" >&2; exit 1
+}
 
 [[ "$(id -u)" -eq 0 ]] || error_exit "This script must be run as root. Please use sudo."
 
@@ -43,13 +45,13 @@ apt-get autoclean -y || true
 
 echo "Removing configuration and runtime directories..."
 for d in /etc/nginx /etc/stunnel /var/log/nginx /var/log/stunnel4 \
-         /run/nginx /run/stunnel4 /var/run/stunnel; do
+    /run/nginx /run/stunnel4 /var/run/stunnel; do
     rm -rf "$d" 2>/dev/null || true
 done
 rm -f "$NGINX_WEB_ROOT_ACTUAL/stat.xsl" 2>/dev/null || true
 
-if [[ -n "$HLS_BASE_DIR_ACTUAL" && -d "$HLS_BASE_DIR_ACTUAL" \
-      && "$HLS_BASE_DIR_ACTUAL" != "/" && "$HLS_BASE_DIR_ACTUAL" != "/mnt" ]]; then
+if [[ -n "$HLS_BASE_DIR_ACTUAL" && -d "$HLS_BASE_DIR_ACTUAL"
+    && "$HLS_BASE_DIR_ACTUAL" != "/" && "$HLS_BASE_DIR_ACTUAL" != "/mnt" ]]; then
     echo "Removing HLS directory: $HLS_BASE_DIR_ACTUAL"
     rm -rf "$HLS_BASE_DIR_ACTUAL"
 fi

@@ -6,7 +6,9 @@
 # A commercial or separate licence is available on request from the owner.
 set -u
 
-error_exit() { echo "Error: $1" >&2; exit 1; }
+error_exit() {
+    echo "Error: $1" >&2; exit 1
+}
 
 [[ "$(id -u)" -eq 0 ]] || error_exit "This script must be run as root. Please use sudo."
 
@@ -26,7 +28,7 @@ if [[ -z "${LAN_CIDR:-}" ]]; then
 fi
 
 for v in envDr scriptsDr NGINX_CONF_FILENAME STUNNEL_CONF_FILENAME NGINX_USER \
-         NGINX_GROUP NGINX_WEB_ROOT HLS_BASE_DIR NGINX_HTTP_PORT LAN_CIDR LOG_DIR; do
+    NGINX_GROUP NGINX_WEB_ROOT HLS_BASE_DIR NGINX_HTTP_PORT LAN_CIDR LOG_DIR; do
     [[ -n "${!v:-}" ]] || error_exit "Essential variable '$v' is not set in master.env."
 done
 
@@ -57,19 +59,19 @@ echo "Rendering nginx configuration for this host..."
 sed -e "s|@@HTTP_PORT@@|${NGINX_HTTP_PORT}|g" \
     -e "s|@@LAN_CIDR@@|${LAN_CIDR}|g" \
     -e "s|@@HLS_BASE_DIR@@|${HLS_BASE_DIR}|g" \
-    "$envDr/$NGINX_CONF_FILENAME" > /etc/nginx/nginx.conf \
+    "$envDr/$NGINX_CONF_FILENAME" >/etc/nginx/nginx.conf \
     || error_exit "Failed to render nginx.conf."
 
 # Install the RTMP statistics stylesheet when the module ships one.
 for xsl in /usr/share/doc/libnginx-mod-rtmp/examples/stat.xsl \
-           /usr/share/nginx/modules-available/stat.xsl; do
+    /usr/share/nginx/modules-available/stat.xsl; do
     [[ -f "$xsl" ]] && install -m 0644 "$xsl" "$NGINX_WEB_ROOT/stat.xsl" && break
 done
 
 echo "Installing the transcode engine..."
 install -m 0755 "$scriptsDr/ng-s4-transcode.sh" /usr/local/bin/ng-s4-transcode.sh \
     || error_exit "Failed to install transcode engine."
-cat > /etc/default/ng-s4 <<EOF
+cat >/etc/default/ng-s4 <<EOF
 # Written by setup-restream.sh. Location of the live NG-S4 configuration.
 NG_S4_MASTER_ENV="$MASTER_ENV"
 EOF
@@ -144,10 +146,11 @@ if [[ ${#held_ports[@]} -gt 0 ]]; then
     done
     _free=0
     if [[ "${NG_S4_FORCE_FREE:-0}" == "1" ]]; then
-        _free=1; echo "NG_S4_FORCE_FREE=1 set: freeing without prompting."
+        _free=1
+        echo "NG_S4_FORCE_FREE=1 set: freeing without prompting."
     elif [[ -t 0 ]]; then
         read -r -p "Terminate the above processes and free the ports? [y/N] " _ans
-        case "$_ans" in [Yy]*) _free=1;; esac
+        case "$_ans" in [Yy]*) _free=1 ;; esac
     else
         echo "Non-interactive shell; set NG_S4_FORCE_FREE=1 to free automatically."
     fi
