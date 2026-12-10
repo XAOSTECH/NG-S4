@@ -18,10 +18,21 @@ PROJ_ROOT="$(cd "$SUITE_DIR/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-pass=0; fail=0; skipped=0
-ok()   { printf '  [PASS] %s\n' "$*"; pass=$((pass+1)); }
-ng()   { printf '  [FAIL] %s\n' "$*"; fail=$((fail+1)); }
-skip() { printf '  [SKIP] %s\n' "$*"; skipped=$((skipped+1)); }
+pass=0
+fail=0
+skipped=0
+ok() {
+    printf '  [PASS] %s\n' "$*"
+    pass=$((pass + 1))
+}
+ng() {
+    printf '  [FAIL] %s\n' "$*"
+    fail=$((fail + 1))
+}
+skip() {
+    printf '  [SKIP] %s\n' "$*"
+    skipped=$((skipped + 1))
+}
 section() { printf '\n=== %s ===\n' "$*"; }
 
 # --------------------------------------------------------------------------
@@ -29,7 +40,7 @@ section() { printf '\n=== %s ===\n' "$*"; }
 # --------------------------------------------------------------------------
 MOCK_BIN="$WORK/bin"
 mkdir -p "$MOCK_BIN"
-cat > "$MOCK_BIN/ffmpeg" <<'MOCK'
+cat >"$MOCK_BIN/ffmpeg" <<'MOCK'
 #!/usr/bin/env bash
 for a in "$@"; do
     if [[ "$a" == "-encoders" ]]; then
@@ -55,7 +66,7 @@ export PATH="$MOCK_BIN:$PATH"
 # Minimal master.env used by most engine tests.
 # Keys are non-placeholder so the engine does not skip them.
 CONF="$WORK/master.env"
-cat > "$CONF" <<'CONF'
+cat >"$CONF" <<'CONF'
 export TARGETS="TW YT KI"
 export INGEST_APP="ingest"
 export INGEST_INPUT=""
@@ -125,7 +136,7 @@ RENDERED="$WORK/nginx.conf"
 sed -e 's|@@HTTP_PORT@@|8080|g' \
     -e 's|@@LAN_CIDR@@|192.168.1.0/24|g' \
     -e 's|@@HLS_BASE_DIR@@|/mnt/hls|g' \
-    "$PROJ_ROOT/example.env/nginx.conf" > "$RENDERED"
+    "$PROJ_ROOT/example.env/nginx.conf" >"$RENDERED"
 if grep -qE '@@(HTTP_PORT|LAN_CIDR|HLS_BASE_DIR)@@' "$RENDERED"; then
     ng "nginx.conf still contains unreplaced substitution tokens after render"
 else
@@ -142,7 +153,8 @@ fi
 # --------------------------------------------------------------------------
 section "3. Twitch: HDR source, SDR output, RTMP"
 # --------------------------------------------------------------------------
-LOG="$WORK/tw.log"; : > "$LOG"
+LOG="$WORK/tw.log"
+: >"$LOG"
 run_engine "$LOG" SOURCE_HDR=hdr ENCODER_BACKEND=software
 TW_CMD=$(grep 'rtmp://lhr' "$LOG" || true)
 if [[ -n "$TW_CMD" ]]; then
@@ -180,7 +192,8 @@ fi
 # --------------------------------------------------------------------------
 section "4. YouTube: HDR source, HDR output, HLS ingest (software hevc)"
 # --------------------------------------------------------------------------
-LOG="$WORK/yt.log"; : > "$LOG"
+LOG="$WORK/yt.log"
+: >"$LOG"
 run_engine "$LOG" SOURCE_HDR=hdr ENCODER_BACKEND=software
 YT_CMD=$(grep 'upload.youtube.com' "$LOG" || true)
 if [[ -n "$YT_CMD" ]]; then
@@ -222,7 +235,8 @@ fi
 # --------------------------------------------------------------------------
 section "5. YouTube: HDR source, HDR output, HLS ingest (NVENC hevc)"
 # --------------------------------------------------------------------------
-LOG="$WORK/yt_nv.log"; : > "$LOG"
+LOG="$WORK/yt_nv.log"
+: >"$LOG"
 run_engine "$LOG" SOURCE_HDR=hdr ENCODER_BACKEND=nvenc
 YT_NV=$(grep 'upload.youtube.com' "$LOG" || true)
 if printf '%s' "$YT_NV" | grep -q 'hevc_nvenc'; then
@@ -246,8 +260,9 @@ section "6. YouTube: HDR output, HLS ingest via stunnel (Host header)"
 # --------------------------------------------------------------------------
 CONF_STUN="$WORK/stun.env"
 cp "$CONF" "$CONF_STUN"
-echo 'export YT_STUNNEL_PORT="19351"' >> "$CONF_STUN"
-LOG="$WORK/yt_stun.log"; : > "$LOG"
+echo 'export YT_STUNNEL_PORT="19351"' >>"$CONF_STUN"
+LOG="$WORK/yt_stun.log"
+: >"$LOG"
 FFCMD_LOG="$LOG" NG_S4_MASTER_ENV="$CONF_STUN" \
     LOG_DIR="$WORK/logs" TRANSCODE_LOG_DIR="$WORK/logs" \
     SOURCE_HDR=hdr ENCODER_BACKEND=software \
@@ -272,7 +287,8 @@ fi
 # --------------------------------------------------------------------------
 section "7. Disabled target is skipped"
 # --------------------------------------------------------------------------
-LOG="$WORK/ki.log"; : > "$LOG"
+LOG="$WORK/ki.log"
+: >"$LOG"
 run_engine "$LOG" SOURCE_HDR=sdr ENCODER_BACKEND=software
 if grep -q 'rtmp://127.0.0.1:19352' "$LOG" 2>/dev/null; then
     ng "Kick (disabled) command appeared in output"
@@ -284,8 +300,9 @@ fi
 section "8. Placeholder stream key is skipped"
 # --------------------------------------------------------------------------
 CONF2="$WORK/placeholder.env"
-sed 's/TW_KEY="tw_testkey"/TW_KEY="your_twitch_stream_key_here"/' "$CONF" > "$CONF2"
-LOG="$WORK/placeholder.log"; : > "$LOG"
+sed 's/TW_KEY="tw_testkey"/TW_KEY="your_twitch_stream_key_here"/' "$CONF" >"$CONF2"
+LOG="$WORK/placeholder.log"
+: >"$LOG"
 FFCMD_LOG="$LOG" NG_S4_MASTER_ENV="$CONF2" LOG_DIR="$WORK/logs" \
     TRANSCODE_LOG_DIR="$WORK/logs" SOURCE_HDR=sdr ENCODER_BACKEND=software \
     bash "$ENGINE" live 2>/dev/null
@@ -299,7 +316,7 @@ fi
 section "9. Local HLS sink needs no key"
 # --------------------------------------------------------------------------
 CONF_LOCAL="$WORK/local.env"
-cat > "$CONF_LOCAL" <<LOCALCONF
+cat >"$CONF_LOCAL" <<LOCALCONF
 export TARGETS="LO"
 export LO_ENABLE="1" LO_LABEL="LocalHLS" LO_INGEST="local"
 export LO_URL="$WORK/localout" LO_KEY=""
@@ -307,7 +324,8 @@ export LO_VCODEC="h264" LO_HDR="sdr" LO_SCALE="1280:-2" LO_FPS="30"
 export LO_VBITRATE="3000k" LO_MAXRATE="3000k" LO_BUFSIZE="6000k"
 export LO_ABITRATE="128k" LO_GOP_SECONDS="2"
 LOCALCONF
-LOG="$WORK/local.log"; : > "$LOG"
+LOG="$WORK/local.log"
+: >"$LOG"
 FFCMD_LOG="$LOG" NG_S4_MASTER_ENV="$CONF_LOCAL" LOG_DIR="$WORK/logs" \
     TRANSCODE_LOG_DIR="$WORK/logs" SOURCE_HDR=sdr ENCODER_BACKEND=software \
     bash "$ENGINE" localtest 2>/dev/null
@@ -338,8 +356,9 @@ section "10. Global bitrate cap"
 # --------------------------------------------------------------------------
 CONF_CAP="$WORK/cap.env"
 cp "$CONF" "$CONF_CAP"
-echo 'export MAX_VIDEO_BITRATE="22000k"' >> "$CONF_CAP"
-LOG="$WORK/cap.log"; : > "$LOG"
+echo 'export MAX_VIDEO_BITRATE="22000k"' >>"$CONF_CAP"
+LOG="$WORK/cap.log"
+: >"$LOG"
 FFCMD_LOG="$LOG" NG_S4_MASTER_ENV="$CONF_CAP" LOG_DIR="$WORK/logs" \
     TRANSCODE_LOG_DIR="$WORK/logs" SOURCE_HDR=hdr ENCODER_BACKEND=software \
     bash "$ENGINE" live 2>/dev/null
@@ -378,7 +397,7 @@ else
         printf '  Video streams:\n'
         while IFS= read -r line; do
             [[ -n "$line" ]] && printf '    %s\n' "$line"
-        done <<< "$probe"
+        done <<<"$probe"
         if printf '%s' "$probe" | grep -q 'color_transfer=smpte2084\|color_transfer=arib-std-b67'; then
             printf '  [note] HDR colour transfer detected - engine will treat as HDR source\n'
         else

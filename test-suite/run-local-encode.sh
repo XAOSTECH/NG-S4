@@ -19,10 +19,15 @@ VIDEO="${1:-$SUITE_DIR/testIMG+AUDIO.mkv}"
 OUT="${OUT:-${TMPDIR:-/tmp}/ng-s4-test-$UID}"
 DURATION="${DURATION:-15}"
 
-command -v ffmpeg >/dev/null 2>&1 || { echo "ffmpeg not found; run this on the host."; exit 1; }
-[[ -f "$VIDEO" ]] || { echo "test video not found: $VIDEO"; exit 1; }
+command -v ffmpeg >/dev/null 2>&1 || {
+    echo "ffmpeg not found; run this on the host."; exit 1
+}
+[[ -f "$VIDEO" ]] || {
+    echo "test video not found: $VIDEO"; exit 1
+}
 
-rm -rf "$OUT"; mkdir -p "$OUT"
+rm -rf "$OUT"
+mkdir -p "$OUT"
 echo "Transcoding '$VIDEO' -> '$OUT' for ${DURATION}s (backend: ${ENCODER_BACKEND:-auto}, source: ${SOURCE_HDR:-auto}, profile: ${LO_VCODEC:-h264}/${LO_HDR:-sdr})..."
 echo
 

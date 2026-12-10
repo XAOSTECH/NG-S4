@@ -16,7 +16,7 @@ perform_action() {
     local action_cmd=$2
     echo "Performing '$action_cmd' on '$service_name'..."
     case $action_cmd in
-        start|stop|restart|status|enable|disable)
+        start | stop | restart | status | enable | disable)
             if systemctl is-active --quiet "$service_name" && [ "$action_cmd" == "start" ]; then
                 echo "$service_name is already running."
                 return
@@ -55,7 +55,7 @@ case $SERVICE in
             echo "----"
             perform_action "nginx" "$ACTION"
         else
-             error_exit "Invalid action '$ACTION' for 'all' services."
+            error_exit "Invalid action '$ACTION' for 'all' services."
         fi
         ;;
     *)
