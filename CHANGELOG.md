@@ -60,7 +60,7 @@
 ### Changed
 - chore(dc-init): load workflows,actions,docs
 - chore(workflows): update source-resolved action dependencies
-- chore: fix SPDX-License-Identifier and README hrefs and badge
+- chore: fix SPDX-Licence-Identifier and README hrefs and badge
 - chore: humanise hard-wrapped comments and prose
 - chore(dc-init): update workflows,actions,docs
 - chore: convert American spellings to British English
@@ -78,7 +78,7 @@
 - chore: replace text across repository
 - dc-init update
 - gc-init
-- Replace Unlicense with GNU General Public License
+- Replace Unlicense with GNU General Public Licence
 - Add contribution guidelines to CONTRIBUTING.md
 - Add LICENSE file for public domain dedication
 
